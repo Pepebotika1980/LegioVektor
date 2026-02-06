@@ -1,128 +1,87 @@
-# LegioVektor
+# Legio Vektor V2
 
-**Firmware de síntesis estéreo para módulo Eurorack Daisy Legio**
+**Firmware de síntesis estéreo profesional para módulo Eurorack Daisy Legio**
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
-![Platform](https://img.shields.io/badge/platform-Daisy%20Seed-green)
+![Version](https://img.shields.io/badge/version-2.0.0-blue)
+![Platform](https://img.shields.io/badge/platform-Daisy%20Legio-green)
 ![License](https://img.shields.io/badge/license-MIT-orange)
 
 ---
 
 ## 🎹 Descripción
 
-LegioVektor es un firmware que transforma tu módulo **Daisy Legio** en una completa voz de sintetizador estéreo con 4 motores de síntesis distintos.
+**Legio Vektor V2** es una evolución mayor del firmware original que transforma tu módulo **Daisy Legio** en una potente voz de sintetizador estéreo con 4 motores de síntesis premium. 
 
-Diseñado para ser una fuente de sonido versátil y expresiva en tu sistema Eurorack, incluye seguimiento de pitch **1V/Oct**, una envolvente **AD** interna percusiva y un modo especial de "Shift" para esculpir el sonido con precisión.
-
-1.  **Wavetable Morph**: Oscilador de forma variable (Sine -> Tri -> Saw).
-2.  **Phase Modulation (FM)**: Síntesis FM de 2 operadores con ratio y timbre variable.
-3.  **Swarm**: Super-saw masiva con 7 osciladores desafinados.
-4.  **String**: Modelado físico de cuerdas (Karplus-Strong).
+Esta versión redefine la experiencia de usuario con un **layout de control estandarizado**, capas de control secundarias accesibles mediante tiempos de pulsación del encoder, y efectos de masterización (Reverb & Drive) integrados para una calidad de audio audiófila.
 
 ---
 
-## ✨ Características
+## ✨ Características Principales
 
-### Síntesis
-- ✅ **4 Motores de Audio**: Desde bajos FM metálicos hasta pads Swarm y cuerdas pulsadas.
-- ✅ **1V/Oct Tracking**: Calibrado para 5 octavas (C1 a C6).
-- ✅ **Envolvente Interna**: Generador AD (Attack-Decay) disparado por la entrada Gate.
-- ✅ **Shift Mode**: Capa de control secundaria para modificar la envolvente sin perder foco en la performance.
-
-### Rendimiento
-- ✅ **Salida Estéreo**: Todos los modos aprovechan el campo estéreo.
-- ✅ **Eficiencia**: Optimizado para correr fluidamente en el hardware Daisy.
-- ✅ **Modularidad**: Arquitectura de código basada en interfaces `IEngine` para fácil expansión.
-
----
-
-## 🎚️ Controles
-
-### 🎛 Interfaz Global
-*   **Gate Input**: Dispara la nota y la envolvente interna.
-*   **CV Input (Knob Top)**: Control de Pitch V/Oct (cuando el atenuador está arriba).
-*   **Encoder (Pulsación Corta)**: Cambiar Motor de Síntesis (Ciclo 1-4).
-*   **Encoder (Pulsación Larga > 3s)**: Activar/Desactivar **Shift Mode** (LEDs Amarillos).
-
-### 🟡 Shift Mode (Edición de Envolvente)
-Indicado por **LEDs AMARILLOS** parpadeando o fijos. Permite ajustar la respuesta dinámica de la voz.
-*   **Knob Top**: Attack Time (0.005s a 2.0s).
-*   **Knob Bottom**: Decay Time (0.01s a 5.0s).
-*   **Encoder Giro**: Ajuste fino (Fine Tune) del Decay.
-
-### 🔴 Mode 1: Wavetable Morph
-Sonido analógico clásico con morphing continuo.
-*   **Knob Top**: Pitch Base / Offset.
-*   **Knob Bottom**: **Shape Morph** (Seno → Triángulo → Diente de Sierra).
-
-### 🟢 Mode 2: FM (Phase Modulation)
-Síntesis de 2 operadores para timbres metálicos y bajos profundos.
-*   **Knob Top**: Pitch Base / Offset.
-*   **Knob Bottom**: **FM Ratio** (Armónicos).
-*   **Encoder Giro**: **FM Index** (Timbre/Brillo).
-
-### 🔵 Mode 3: Swarm
-Enjambre de osciladores para sonidos trance y leads masivos.
-*   **Knob Top**: Pitch Base / Offset.
-*   **Knob Bottom**: **Detune Amount** (Coro/Desafinación).
-
-### ⚪️ Mode 4: String
-Modelado físico de cuerda pulsada (Karplus-Strong). Requiere trigger en Gate.
-*   **Knob Top**: Pitch Base / Offset.
-*   **Knob Bottom**: **Brightness** (Filtro de amortiguación).
+*   ✅ **Layout Estandarizado**: Misma posición de controles para todos los motores. ¡Aprende uno, tócalos todos!
+*   ✅ **6 Funciones por Motor**: 3 en la capa normal y 3 en la capa secundaria.
+*   ✅ **Motores de Síntesis Premium**:
+    1.  **Wavetable Morph**: Tabla de ondas con PWM.
+    2.  **2-Op FM**: Síntesis FM clásica con feedback.
+    3.  **Swarm**: Súper-oscilador de 7 voces con dispersión estéreo.
+    4.  **String**: Modelado físico Karplus-Strong avanzado.
+*   ✅ **Remapeo Eurorack Pro**:
+    *   **Jack Bypass**: Entrada 1V/Oct (Pitch).
+    *   **Jack Res**: Entrada de Gate (Disparo Envolvente).
+*   ✅ **Efectos Maestros**: Reverb algorítmica de estudio y saturación modelada analógica.
+*   ✅ **Control de Envolvente ADR**: Modo dedicado para esculpir el ataque, decaimiento y relajación.
 
 ---
 
-## 🚀 Instalación
+## 🕹️ Guía de Navegación
 
-### Requisitos
-- Hardware Daisy Legio
-- Daisy Toolchain instalada (libDaisy, DaisySP)
+El encoder central y los LEDs RGB gestionan toda la interfaz:
+
+*   **Pulsación Corta**: Cicla entre los 4 Motores (Rojo, Verde, Azul, Blanco).
+*   **Pulsar 2 Segundos**: Activa **CAPA SECUNDARIA**. Los LEDs del motor parpadean.
+*   **Pulsar 4 Segundos**: Activa **MODO ENVOLVENTE**. LEDs Amarillos parpadeantes.
+
+---
+
+## ⚡ Esquema de Control Unificado
+
+| Control | Capa Normal (Fijo) | Capa Secundaria (Parpadeo) |
+| :--- | :--- | :--- |
+| **TOP Knob** | Parámetro 1 (Timbre/Morph) | FX / Parámetro Especial |
+| **MID Knob** | Parámetro 2 (Ratio/Spread) | **RESONANCIA** |
+| **BOT Knob** | **CUTOFF (Filtro)** | **DRIVE (Saturación)** |
+
+*   **Switch Derecho (S2)**: Tipo de Filtro (**LP / BP / HP**).
+*   **Switch Izquierdo (S1)**: Función especial dedicada (Octava, Forma de onda, etc).
+
+---
+
+## ✉️ Modo Envolvente (LED Amarillo)
+
+En este modo, los potenciómetros controlan el contorno dinámico:
+1.  **TOP:** Attack (Ataque)
+2.  **MID:** Decay (Decaimiento)
+3.  **BOT:** Release (Relajación)
+
+---
+
+## 🚀 Instalación y Documentación
+
+Para una guía detallada de todas las funciones, consulta el **[MANUAL_ES.md](MANUAL_ES.md)** incluido en el repositorio.
 
 ### Compilación y Falsheo
-Este proyecto usa un `Makefile` estándar de Daisy.
-
-1. **Compilar**:
-   ```bash
-   cd LegioVektor
-   make
-   ```
-
-2. **Flashear (DFU Mode - Reset + Boot)**:
-   ```bash
-   make program-dfu
-   ```
-
----
-
-## 🔧 Arquitectura Técnica
-
-### Estructura de Archivos
+```bash
+make
+make program-dfu
 ```
-LegioVektor/
-├── main.cpp                  # Lógica principal, IO y Máquina de Estados
-├── IEngine.h                 # Interfaz polimórfica para motores
-├── ModeWavetable.h           # Implementación Motor 1
-├── ModeFM.h                  # Implementación Motor 2
-├── ModeSwarm.h               # Implementación Motor 3
-├── ModeString.h              # Implementación Motor 4
-└── Makefile                  # Configuración de compilación
-```
-
----
-
-## 📖 Documentación Adicional
-
-- **[walkthrough.md](walkthrough.md)** - Guía paso a paso del desarrollo y detalles de implementación.
 
 ---
 
 ## 🙏 Créditos
 
-- **Desarrollo**: Xavi SolNig
-- **Asistencia IA**: Antigravity (Google DeepMind)
-- **Librerías**: Electrosmith DaisySP & libDaisy
-- **Hardware**: Noise Engineering Legio
+*   **Desarrollo**: Xavi SolNig
+*   **Asistencia IA**: Antigravity (Google DeepMind)
+*   **Hardware**: Noise Engineering Legio platform
 
 ---
 
