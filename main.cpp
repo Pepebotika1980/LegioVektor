@@ -17,87 +17,78 @@ ModeWavetable engine_wt;
 ModeFM engine_fm;
 ModeSwarm engine_swarm;
 ModeString engine_string;
+IEngine *engines[] = {&engine_wt, &engine_fm, &engine_swarm, &engine_string};
 
-enum FxMode { MODE_WT, MODE_FM, MODE_SWARM, MODE_STRING };
-FxMode current_mode = MODE_WT;
+enum FxEngine { ENG_WT, ENG_FM, ENG_SWARM, ENG_STRING };
+FxEngine current_engine = ENG_WT;
 
-// Shift Mode (Envelope ADR)
-bool shift_mode = false;
+enum UiState { UI_NORMAL, UI_SECONDARY, UI_ENVELOPE };
+UiState ui_state = UI_NORMAL;
+
+// Timings
 uint32_t encoder_press_start = 0;
-static constexpr uint32_t kLongPressTime = 3000; // 3 seconds
+static constexpr uint32_t kLongPressSecondary = 2000; // 2 seconds
+static constexpr uint32_t kLongPressEnvelope = 4000;  // 4 seconds
 
-// ADR Parameters
+// Envelope ADR Parameters
 float env_attack = 0.01f;
 float env_decay = 0.5f;
-float env_decay_fine = 0.0f;
+float env_release = 0.5f;
+Adsr envelope;
 
 // 1V/Oct and Gate
 float current_pitch = 440.0f;
 float env_out = 0.0f;
-AdEnv envelope;
 bool last_gate_state = false;
 
-// Engine Parameters via Encoder
-float eng_param_fm_index = 1.0f;
-
-// LED states (since GetLed doesn't exist)
-float led_r = 0, led_g = 0, led_b = 0;
+// Master Effects for "High Quality"
+ReverbSc reverb;
+float reverb_send = 0.1f;
 
 void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out,
                    size_t size) {
   hw.ProcessAnalogControls();
 
-  // 1V/Oct Tracking (CV 1 is Top Knob / CV Input)
-  float cv_val = hw.GetKnobValue(DaisyLegio::CONTROL_KNOB_TOP);
-  float midi_note =
-      daisysp::fmap(cv_val, 36.0f, 96.0f); // 5 Octaves from C1 to C6
-  current_pitch = daisysp::mtof(midi_note);
+  // 1. Inputs Mapping (Bypass = 1V/Oct, Res = Gate)
+  // Bypass jack value for Pitch tracking
+  float pitch_cv = hw.GetKnobValue(DaisyLegio::CONTROL_KNOB_BYPASS);
+  float midi_note = fmap(pitch_cv, 24.0f, 84.0f); // 5 Octaves C0 to C5
+  current_pitch = mtof(midi_note);
 
-  // Gate Handling
-  bool gate_state = hw.Gate();
+  // Res jack value for Gate
+  float gate_cv = hw.GetKnobValue(DaisyLegio::CONTROL_KNOB_MID);
+  bool gate_state = gate_cv > 0.5f;
+
   if (gate_state && !last_gate_state) {
-    envelope.Trigger();
-    if (current_mode == MODE_STRING)
+    envelope.Retrigger(false);
+    if (current_engine == ENG_STRING)
       engine_string.Trigger();
   }
   last_gate_state = gate_state;
 
+  // 2. Engine Update
+  for (int i = 0; i < 4; i++) {
+    engines[i]->SetFreq(current_pitch);
+  }
+
   for (size_t i = 0; i < size; i++) {
-    float out_l = 0.0f, out_r = 0.0f;
+    float sig_l = 0.0f, sig_r = 0.0f;
 
-    env_out = envelope.Process();
+    env_out = envelope.Process(gate_state);
 
-    // Update frequencies before processing
-    engine_wt.SetFreq(current_pitch);
-    engine_fm.SetFreq(current_pitch);
-    engine_swarm.SetFreq(current_pitch);
-    engine_string.SetFreq(current_pitch);
-
-    // Map encoder params
-    engine_fm.SetIndex(eng_param_fm_index);
-
-    // Process based on current mode
-    switch (current_mode) {
-    case MODE_WT:
-      engine_wt.Process(0, 0, &out_l, &out_r);
-      break;
-    case MODE_FM:
-      engine_fm.Process(0, 0, &out_l, &out_r);
-      break;
-    case MODE_SWARM:
-      engine_swarm.Process(0, 0, &out_l, &out_r);
-      break;
-    case MODE_STRING:
-      engine_string.Process(0, 0, &out_l, &out_r);
-      break;
-    }
+    // Process current engine
+    engines[current_engine]->Process(0, 0, &sig_l, &sig_r);
 
     // Apply Envelope
-    out_l *= env_out;
-    out_r *= env_out;
+    sig_l *= env_out;
+    sig_r *= env_out;
 
-    out[0][i] = out_l;
-    out[1][i] = out_r;
+    // High Quality Reverb
+    float rev_l, rev_r;
+    reverb.Process(sig_l * reverb_send, sig_r * reverb_send, &rev_l, &rev_r);
+
+    out[0][i] = sig_l + rev_l;
+    out[1][i] = sig_r + rev_r;
   }
 }
 
@@ -107,104 +98,122 @@ int main(void) {
   float sample_rate = hw.AudioSampleRate();
 
   // Init Engines
-  engine_wt.Init(sample_rate);
-  engine_fm.Init(sample_rate);
-  engine_swarm.Init(sample_rate);
-  engine_string.Init(sample_rate);
+  for (int i = 0; i < 4; i++) {
+    engines[i]->Init(sample_rate);
+  }
 
-  // Init Envelope
+  // Init Envelope (ADR mode using ADSR with Sustain=0)
   envelope.Init(sample_rate);
-  envelope.SetMax(1.0f);
-  envelope.SetMin(0.0f);
-  envelope.SetCurve(0.0f);
+  envelope.SetSustainLevel(0.0f);
+
+  // Init Effects
+  reverb.Init(sample_rate);
+  reverb.SetFeedback(0.85f);
+  reverb.SetLpFreq(12000.0f);
 
   hw.StartAudio(AudioCallback);
 
+  uint32_t led_tick = 0;
+  bool blink_state = false;
+
   while (1) {
     hw.ProcessDigitalControls();
+    led_tick = System::GetNow();
 
-    // 1. Encoder Turn Handling
-    float inc = hw.encoder.Increment();
-    if (shift_mode) {
-      env_decay_fine =
-          daisysp::fclamp(env_decay_fine + inc * 0.01f, -0.5f, 0.5f);
-    } else {
-      switch (current_mode) {
-      case MODE_FM:
-        eng_param_fm_index =
-            daisysp::fclamp(eng_param_fm_index + inc * 0.2f, 0.0f, 10.0f);
-        break;
-      default:
-        break;
-      }
-    }
-
-    // 2. Encoder Press Logic
+    // 1. Encoder Handling (Press)
     if (hw.encoder.Pressed()) {
       if (encoder_press_start == 0) {
         encoder_press_start = System::GetNow();
-      } else if (System::GetNow() - encoder_press_start > kLongPressTime) {
-        shift_mode = !shift_mode;
-        encoder_press_start = 0xFFFFFFFF;
+      } else {
+        uint32_t duration = System::GetNow() - encoder_press_start;
+        if (duration >= kLongPressEnvelope) {
+          // Pulse feedback or something?
+        }
       }
     } else {
-      if (encoder_press_start > 0 && encoder_press_start != 0xFFFFFFFF) {
-        if (!shift_mode) {
-          current_mode = (FxMode)((current_mode + 1) % 4);
+      if (encoder_press_start > 0) {
+        uint32_t duration = System::GetNow() - encoder_press_start;
+        if (duration >= kLongPressEnvelope) {
+          // Toggle Envelope Mode
+          if (ui_state == UI_ENVELOPE)
+            ui_state = UI_NORMAL;
+          else
+            ui_state = UI_ENVELOPE;
+        } else if (duration >= kLongPressSecondary) {
+          // Toggle Secondary Mode
+          if (ui_state == UI_SECONDARY)
+            ui_state = UI_NORMAL;
+          else
+            ui_state = UI_SECONDARY;
+        } else {
+          // Short press: Change Engine
+          current_engine = (FxEngine)((current_engine + 1) % 4);
+          // If in secondary, maybe stay in secondary?
         }
       }
       encoder_press_start = 0;
     }
 
-    // 3. Update Controls
-    if (shift_mode) {
-      float k_top = hw.GetKnobValue(DaisyLegio::CONTROL_KNOB_TOP);
-      env_attack = daisysp::fmap(k_top, 0.005f, 2.0f, daisysp::Mapping::LOG);
-      float k_bot = hw.GetKnobValue(DaisyLegio::CONTROL_KNOB_BOTTOM);
-      env_decay = daisysp::fmap(k_bot, 0.01f, 5.0f, daisysp::Mapping::LOG);
+    // 2. Control Update
+    float k1 = hw.GetKnobValue(DaisyLegio::CONTROL_KNOB_TOP);
+    float k2 = hw.GetKnobValue(DaisyLegio::CONTROL_KNOB_MID);
+    float k3 = hw.GetKnobValue(DaisyLegio::CONTROL_KNOB_BOTTOM);
+    int s1 = hw.sw[0].Read();
+    int s2 = hw.sw[1].Read();
 
-      envelope.SetTime(daisysp::ADENV_SEG_ATTACK, env_attack);
-      envelope.SetTime(
-          daisysp::ADENV_SEG_DECAY,
-          daisysp::fclamp(env_decay + env_decay_fine, 0.01f, 5.0f));
+    if (ui_state == UI_ENVELOPE) {
+      env_attack = fmap(k1, 0.001f, 2.0f, Mapping::LOG);
+      env_decay = fmap(k2, 0.01f, 5.0f, Mapping::LOG);
+      env_release = fmap(k3, 0.01f, 5.0f, Mapping::LOG);
+
+      envelope.SetAttackTime(env_attack);
+      envelope.SetDecayTime(env_decay);
+      envelope.SetReleaseTime(env_release);
     } else {
-      engine_wt.UpdateControls(hw);
-      engine_fm.UpdateControls(hw);
-      engine_swarm.UpdateControls(hw);
-      engine_string.UpdateControls(hw);
+      bool is_secondary = (ui_state == UI_SECONDARY);
+      engines[current_engine]->UpdateControls(k1, k2, k3, s1, s2, is_secondary);
     }
 
-    // 4. LED Logic
-    if (shift_mode) {
-      led_r = 1.0f;
-      led_g = 1.0f;
-      led_b = 0.0f; // Yellow
-    } else {
-      switch (current_mode) {
-      case MODE_WT:
-        led_r = 1.0f;
-        led_g = 0.0f;
-        led_b = 0.0f;
-        break; // Red
-      case MODE_FM:
-        led_r = 0.0f;
-        led_g = 1.0f;
-        led_b = 0.0f;
-        break; // Green
-      case MODE_SWARM:
-        led_r = 0.0f;
-        led_g = 0.0f;
-        led_b = 1.0f;
-        break; // Blue
-      case MODE_STRING:
-        led_r = 1.0f;
-        led_g = 1.0f;
-        led_b = 1.0f;
-        break; // White
-      }
+    // 3. LED Logic
+    float r = 0, g = 0, b = 0;
+    // Base Colors
+    switch (current_engine) {
+    case ENG_WT:
+      r = 1.0f;
+      g = 0.0f;
+      b = 0.0f;
+      break; // Red
+    case ENG_FM:
+      r = 0.0f;
+      g = 1.0f;
+      b = 0.0f;
+      break; // Green
+    case ENG_SWARM:
+      r = 0.0f;
+      g = 0.0f;
+      b = 1.0f;
+      break; // Blue
+    case ENG_STRING:
+      r = 1.0f;
+      g = 1.0f;
+      b = 1.0f;
+      break; // White
     }
-    hw.SetLed(DaisyLegio::LED_LEFT, led_r, led_g, led_b);
-    hw.SetLed(DaisyLegio::LED_RIGHT, led_r, led_g, led_b);
+
+    if (ui_state == UI_ENVELOPE) {
+      r = 1.0f;
+      g = 1.0f;
+      b = 0.0f; // Yellow
+    }
+
+    // Blink Logic (500ms period)
+    blink_state = (led_tick % 500) < 250;
+    if ((ui_state != UI_NORMAL) && !blink_state) {
+      r = g = b = 0;
+    }
+
+    hw.SetLed(DaisyLegio::LED_LEFT, r, g, b);
+    hw.SetLed(DaisyLegio::LED_RIGHT, r, g, b);
     hw.UpdateLeds();
 
     System::Delay(1);
