@@ -1,60 +1,80 @@
-# Legio Vektor V2 - Manual de Usuario
+# Legio Vektor v2.1 - Manual de Usuario
 
-Este firmware ha sido diseñado con un **Layout Estandarizado** para que sea extremadamente fácil de memorizar. Todos los motores siguen el mismo esquema de control.
+¡Bienvenido a la versión definitiva **"Analog Warmth"**! Esta actualización transforma tu Daisy Legio en una voz de sintetizador estéreo masiva, cálida y musical.
 
-## 🎛️ Conexiones
-*   **Jack Bypass:** Entrada de Pitch (1V/Oct).
-*   **Jack Res:** Entrada de Gate (Disparo Envolvente).
-
-## 🕹️ Navegación
-*   **Pulsación Corta:** Cambia de Motor.
-*   **Pulsar 2s (Parpadeo Color):** Capa Secundaria.
-*   **Pulsar 4s (Parpadeo Amarillo):** Modo Envolvente (ADR).
+## ✨ Novedades v2.1
+*   **Filtros "Warm Analog":** Nueva saturación inspirada en circuitos clásicos que añade carácter y armónicos.
+*   **Compresor/Limitador de Salida:** Mantiene el volumen constante y añade pegada (*punch*), incluso con resonancias extremas.
+*   **Soft Latch (Enganche Suave):** Al entrar en modo envolvente o volver al modo normal, los potenciómetros no "saltan". Debes moverlos hasta alcanzar el valor actual para activarlos.
+*   **UI Estandarizada:** Interruptores y controles unificados para todos los motores.
 
 ---
 
-## ⚡ Esquema de Control Unificado
-Para todos los motores de síntesis, la posición de los potenciómetros siempre controla lo mismo:
+## 🎛️ Controles Globales
 
-### 🟩 CAPA NORMAL (Fijo)
-1.  **TOP:** Parámetro Primario del Motor (Morph, Índice, Detune, etc.)
-2.  **MID:** Parámetro Secundario del Motor (PW, Ratio, Spread, Brightness)
-3.  **BOT:** **CUTOFF** (Frecuencia de Corte del Filtro) siempre aquí.
+### Navegación (Encoder)
+*   🔘 **Pulsación Corta:** Cambiar de Motor (**Rojo** -> **Verde** -> **Azul** -> **Blanco**).
+*   ⏱️ **Mantener 2s:** Capa Secundaria (LED parpadea en el color del motor).
+*   ⏱️ **Mantener 4s:** Modo Envolvente (LED **Amarillo** fijo).
 
-### 🟦 CAPA SECUNDARIA (Parpadeo)
-1.  **TOP:** FX / Modulación / Parámetro Especial.
-2.  **MID:** **RESONANCIA** siempre aquí.
-3.  **BOT:** **DRIVE / SATURACIÓN** siempre aquí.
-
----
-
-## 🛠️ Detalle por Motor
-
-### 1. Wavetable (Rojo)
-*   **Normal:** Morph / Pulse Width / **Cutoff**
-*   **Secundario:** Reverb / **Resonancia** / **Drive**
-
-### 2. FM (Verde)
-*   **Normal:** Índice FM / Ratio / **Cutoff**
-*   **Secundario:** Feedback / **Resonancia** / **Drive**
-
-### 3. Swarm (Azul)
-*   **Normal:** Detune / Stereo Spread / **Cutoff**
-*   **Secundario:** Balance / **Resonancia** / **Drive**
-
-### 4. String (Blanco)
-*   **Normal:** Damping / Brightness / **Cutoff**
-*   **Secundario:** Structure / **Resonancia** / **Drive**
+### Interruptores (Switches)
+*   **Izquierda (S1) - Octavas:**
+    *   ⬆️ **Arriba:** +1 Octava
+    *   ⏺️ **Centro:** Octava Normal
+    *   ⬇️ **Abajo:** -1 Octava
+*   **Derecha (S2) - Filtro:**
+    *   ⬆️ **Arriba:** **High Pass** (Paso Alto) ✂️ Graves
+    *   ⏺️ **Centro:** **Band Pass** / Notch ✂️ Extremos
+    *   ⬇️ **Abajo:** **Low Pass** (Paso Bajo) ✂️ Agudos *(El clásico)*
 
 ---
 
-## 🎚️ Interruptores (Switches)
-*   **Switch Derecho (S2):** Tipo de Filtro (**Paso Bajo / Paso Banda / Paso Alto**).
-*   **Switch Izquierdo (S1):** Función especial (Octava en Rojo, Forma de onda en Azul).
+## 🎹 Motores de Síntesis
+
+### 🔴 1. Wavetable (Morphing)
+Sonido clásico y evolutivo, ideal para pads y leads.
+*   **Encoder:** Morphing de la tabla de ondas.
+*   **Knob Sup:** Anchura de Pulso / Detune.
+*   **Knob Inf:** **Frecuencia de Corte (Cutoff)**.
+*   *(Secundario)* **Knob Sup:** Envío a Reverb.
+*   *(Secundario)* **Knob Inf:** **Resonancia**.
+
+### 🟢 2. FM (2-Operator)
+Bajos percusivos, campanas y metales sintéticos.
+*   **Encoder:** Índice de Modulación FM (Brillo/Timbre).
+*   **Knob Sup:** Ratio (Armónicos).
+*   **Knob Inf:** **Frecuencia de Corte (Cutoff)**.
+*   *(Secundario)* **Knob Sup:** Feedback FM (Distorsión).
+*   *(Secundario)* **Knob Inf:** **Resonancia**.
+
+### 🔵 3. Swarm (Super-Saw)
+Muros de sonido masivos para Techno, Trance y Drones.
+*   **Encoder:** Detune (Desafinación del enjambre).
+*   **Knob Sup:** Stereo Spread (Apertura estéreo).
+*   **Knob Inf:** **Frecuencia de Corte (Cutoff)**.
+*   *(Secundario)* **Knob Sup:** Balance de mezcla.
+*   *(Secundario)* **Knob Inf:** **Resonancia**.
+
+### ⚪ 4. String (Physical Modeling)
+Cuerdas, guitarras, bajos acústicos y texturas raras.
+*   **Encoder:** Damping (Amortiguación de la cuerda).
+*   **Knob Sup:** Brightness (Brillo del material).
+*   **Knob Inf:** **Frecuencia de Corte (Cutoff)**.
+*   *(Secundario)* **Knob Sup:** Delay Send.
+*   *(Secundario)* **Knob Inf:** Structure / Body.
 
 ---
 
 ## ✉️ Modo Envolvente (Amarillo)
-1.  **TOP:** Attack (Ataque)
-2.  **MID:** Decay (Decaimiento)
-3.  **BOT:** Release (Relajación)
+Controla la forma del sonido (ADR). Afecta al volumen y al filtro.
+*   **Encoder:** **Attack** (Ataque) - Rapidez de entrada.
+*   **Knob Sup:** **Decay** (Caída) - Tiempo hasta el sostenimiento.
+*   **Knob Inf:** **Release** (Cola) - Tiempo al soltar la nota.
+*   ℹ️ *Nota: Los potenciómetros usan "**Soft Takeover**". Al entrar en este modo, debes moverlos hasta que crucen el valor guardado para que empiecen a funcionar. Esto evita saltos bruscos.*
+
+---
+
+## 🔌 Conexiones
+*   **Entrada Pitch (Izquierda/Bypass):** 1V/Oct estándar.
+*   **Entrada Gate (Derecha/Res):** Disparo de nota/envolvente.
+*   **Salidas L/R:** Audio Estéreo (¡Conecta ambas para disfrutar del chorus y delay!).
